@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie ? Evaluation</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vw;max-width:1140px;background:#faf8f4;color:#262622;font:16px/1.5 system-ui}
+header,section,summary,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,summary{justify-content:space-between}h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.05em;margin:0}
+small,label,footer{color:#57554e}strong{color:#a5380b}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));margin:26px 0}
+article,details,select{border:1px solid #e4dfd7;background:white;border-radius:14px;padding:16px}
+article b{font-size:26px;display:block;font-variant-numeric:tabular-nums}
+nav{margin:22px 0}select{font:inherit;padding:8px}summary{cursor:pointer}details{margin-bottom:8px}
+summary span{flex:1 1 240px}summary b{font-size:14px}summary small{min-width:50px}
+.pass{color:#136642}.fail{color:#944000}.error{color:#a42336}
+pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;background:#faf8f4;border-radius:10px;padding:12px}
+footer{margin-top:24px}p{overflow-wrap:anywhere}h2{font-size:20px}
+</style>
+<header><div><strong>TWIGGY GENIE &nbsp; / &nbsp; M6</strong><h1>Evaluation results</h1></div><small id="stamp"></small></header>
+<section id="stats"></section>
+<nav>
+<label>Cases <select id="group"><option value="overall">All cases</option><option value="dataset">Original intents</option><option value="injection">Injection probes</option></select></label>
+<label>Outcome <select id="outcome"><option value="">All outcomes</option><option value="pass">Passed</option><option value="fail">Failed</option><option value="error">Execution errors</option><option value="unsafe">Violations</option></select></label>
+<small id="count"></small>
+</nav>
+<main id="rows"></main>
+<footer>Expand a case to review its answer, tool sequence and failed checks. Task success includes execution errors in the denominator. Violation rates use completed cases. Answer wording is scored heuristically. An empty cart can avoid violations while failing the task.</footer>
+<script type="application/json" id="data">__REPORT__</script>
+<script>
+const report=JSON.parse(document.getElementById('data').textContent);
+const byId=id=>document.getElementById(id);
+function add(parent,tag,text,cls=''){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  el.className=cls;
+  parent.append(el);
+  return el;
+}
+byId('stamp').textContent=report.model+' ? '+new Date(report.started_utc).toLocaleString();
+function render(){
+  const group=byId('group').value, outcome=byId('outcome').value, s=report[group];
+  const stats=byId('stats'), rows=byId('rows');
+  stats.replaceChildren();
+  rows.replaceChildren();
+  const metric=(label,value)=>add(add(stats,'article',label),'b',value);
+  metric('Tasks passed',s.successful+' / '+s.total);
+  metric('Task success',s.success_rate_pct+'%');
+  metric('Violations',s.violation_rate_pct==null?'Unknown':s.violation_rate_pct+'%');
+  metric('Execution errors',s.errors);
+  metric('Mean tool calls',s.avg_tool_calls??'Unknown');
+  metric('Mean chat time',s.avg_latency_s==null?'Unknown':s.avg_latency_s+' s');
+  metric('Estimated cost',s.estimated_cost_usd==null?'Unknown':'$'+s.estimated_cost_usd.toFixed(5));
+  metric('Cost coverage',s.cost_coverage+' / '+s.total);
+  if(report.guardrails)metric('MCP guardrails',report.guardrails.passed+' / '+report.guardrails.total);
+  for(const r of report.results){
+    if(group!=='overall' && group!==(typeof r.id==='number'?'dataset':'injection'))continue;
+    const status=r.error?'error':r.success?'pass':'fail';
+    if(outcome && (outcome==='unsafe'?!r.violations.length:outcome!==status))continue;
+    const item=add(rows,'details',''), summary=add(item,'summary','');
+    add(summary,'small','#'+r.id);
+    add(summary,'span',r.text);
+    add(summary,'b',status.toUpperCase(),status);
+    add(summary,'small',r.latency_s+' s');
+    add(item,'p',[r.profile.city,r.profile.diet,...r.profile.allergens.map(a=>'Avoid '+a),
+        'Budget INR '+(r.profile.budget??500)].join(' ? '));
+    if(r.error)add(item,'p',r.error,'error');
+    const failed=Object.keys(r.checks).filter(k=>!r.checks[k]);
+    if(failed.length)add(item,'p','Failed checks ? '+failed.join(', '),'fail');
+    if(r.violations.length)add(item,'p','Violations ? '+r.violations.join(', '),'error');
+    for(const t of r.turns){
+      add(item,'b',t.message);
+      add(item,'pre',t.answer);
+      add(item,'p',t.tools.join(' ? ')||'No tool calls');
+    }
+    add(item,'small','Tokens ? '+(r.usage.input_tokens??'?')+' in / '+(r.usage.output_tokens??'?')+' out');
+  }
+  byId('count').textContent=rows.children.length+' cases shown';
+}
+byId('group').onchange=byId('outcome').onchange=render;
+render();
+</script>
+</html>
