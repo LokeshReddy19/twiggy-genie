@@ -21,3 +21,12 @@ dist/
 
 # OS
 .DS_Store
+
+
+# Generated evaluation transcripts and local audit output
+backend/evals/*results.json
+backend/evals/*dashboard.html
+backend/evals/*.tmp
+*.log
+*.wav
+*.webm

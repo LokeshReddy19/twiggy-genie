@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, make_url
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 load_dotenv()
@@ -19,8 +19,14 @@ if DATABASE_URL.startswith("postgresql://"):
         1
     )
 
+url = make_url(DATABASE_URL)
+if (url.drivername != "postgresql+psycopg" or not (url.host or "").endswith(".neon.tech")
+        or url.query.get("sslmode") not in {"require", "verify-ca", "verify-full"}
+        or set(url.query) & {"host", "hostaddr", "service"}):
+    raise ValueError("Use a Neon PostgreSQL URL with TLS (sslmode=require or stricter)")
+
 engine = create_engine(
-    DATABASE_URL,
+    url, hide_parameters=True, pool_timeout=10, connect_args={"connect_timeout": 10},
     pool_pre_ping=True
 )
 

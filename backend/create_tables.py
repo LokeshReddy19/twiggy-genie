@@ -1,13 +1,14 @@
 from database import Base, engine
 
 import models
+import order_models
 
 
 def create_tables():
 
     Base.metadata.create_all(bind=engine)
 
-    print("All 12 tables created successfully in Neon!")
+    print("Database tables created or already exist in Neon.")
 
 
 if __name__ == "__main__":

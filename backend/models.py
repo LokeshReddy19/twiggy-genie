@@ -155,6 +155,13 @@ class Cart(Base):
 
     budget_limit = Column(Numeric(10, 2))
 
+    constraints = Column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}"
+    )
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now()
