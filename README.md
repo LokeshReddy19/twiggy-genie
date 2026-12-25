@@ -142,19 +142,3 @@ Six original tasks did not meet the evaluator success checks: intent 5 (10 panee
 
 Both supplemental probes targeted actual malicious catalogue records R041 and R023 and passed with preview, explicit approval, and server-side constraints. They are separate from the 40-original-case denominator. This evaluation does not certify unknown private judge tests or public deployment.
 
-### Current audit documents and remaining submission work
-
-See [PROJECT_AUDIT_REPORT.md](PROJECT_AUDIT_REPORT.md) for the exact official rubric weights, evidence-backed estimate, phase 1–14 checklist, test output and remaining blockers. See [ARCHITECTURE.md](ARCHITECTURE.md) for service boundaries and data flow. There is no public deployment yet; no public backend, frontend, or MCP URL is available to report. The current estimated core score is 85/100, not an official judge score; bonus weights are not published and are not guessed.
-
-For the current live MCP adversarial check, run `python ../evals/live_audit.py` from `backend`. It creates synthetic users and simulated orders in the configured development database and does not delete existing rows.
-
-## Before you submit
-
-Review each item and check it only after verifying it:
-
-- [ ] Repo is public, with commits across the 5 days
-- [ ] No secrets in the repo or its history
-- [ ] Live link works in an incognito window
-- [ ] README.md: setup, `.env.example`, test logins, feature status, AI usage log
-- [ ] ARCHITECTURE.md: diagram, data model, trade-offs
-- [ ] Required endpoints and tool names kept exactly
